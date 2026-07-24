@@ -44,7 +44,7 @@ function GameScreen() {
 
   return (
     <div className="mx-auto flex min-h-screen max-w-5xl flex-col gap-6 p-4 text-neutral-100 md:flex-row md:items-center">
-      <div className="flex flex-1 items-center justify-center gap-3">
+      <div className="flex flex-1 items-stretch justify-center gap-3">
         <EvalBar />
         <Board hintSquares={hintSquares} />
       </div>
@@ -69,7 +69,7 @@ function GameScreen() {
       </div>
 
       <NewGameModal open={isNewGameOpen} onClose={() => setIsNewGameOpen(false)} />
-      <GameOverModal onNewGame={() => setIsNewGameOpen(true)} />
+      {!isNewGameOpen && <GameOverModal onNewGame={() => setIsNewGameOpen(true)} />}
     </div>
   )
 }

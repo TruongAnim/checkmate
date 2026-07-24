@@ -1,20 +1,20 @@
-import { createContext, useEffect, useRef, type ReactNode } from 'react'
+import { createContext, useEffect, useState, type ReactNode } from 'react'
 import { createStockfishClient, type StockfishClient } from './stockfishClient'
 
 export const EngineContext = createContext<StockfishClient | null>(null)
 
 export function EngineProvider({ children }: { children: ReactNode }) {
-  const clientRef = useRef<StockfishClient | null>(null)
-  if (!clientRef.current) {
-    clientRef.current = createStockfishClient()
-  }
+  const [client, setClient] = useState<StockfishClient | null>(null)
 
   useEffect(() => {
-    const client = clientRef.current
+    const newClient = createStockfishClient()
+    setClient(newClient)
     return () => {
-      client?.terminate()
+      newClient.terminate()
     }
   }, [])
 
-  return <EngineContext.Provider value={clientRef.current}>{children}</EngineContext.Provider>
+  if (!client) return null
+
+  return <EngineContext.Provider value={client}>{children}</EngineContext.Provider>
 }

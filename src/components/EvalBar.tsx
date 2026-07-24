@@ -21,7 +21,7 @@ export function EvalBar() {
   const whitePercent = evaluationToWhitePercent(evaluation, state.turn)
 
   return (
-    <div className="flex h-full w-6 flex-col-reverse overflow-hidden rounded bg-neutral-800" aria-label="Evaluation bar">
+    <div className="flex w-6 flex-col-reverse overflow-hidden rounded bg-neutral-800" aria-label="Evaluation bar">
       <div className="w-full bg-neutral-100 transition-all duration-500" style={{ height: `${whitePercent}%` }} />
     </div>
   )
