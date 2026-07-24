@@ -29,6 +29,14 @@ function snapshot(chess: Chess, base: GameState): GameState {
   }
 }
 
+function rebuildChess(history: GameState['history']): Chess {
+  const chess = new Chess()
+  for (const move of history) {
+    chess.move({ from: move.from, to: move.to, promotion: move.promotion })
+  }
+  return chess
+}
+
 export function createInitialState(): GameState {
   const chess = new Chess()
   return {
@@ -48,10 +56,8 @@ export function createInitialState(): GameState {
 export function gameReducer(state: GameState, action: GameAction): GameState {
   switch (action.type) {
     case 'NEW_GAME': {
-      const chess = new Chess()
-      return snapshot(chess, {
+      return snapshot(new Chess(), {
         ...state,
-        chess,
         playerColor: action.playerColor,
         difficulty: action.difficulty,
         timeControl: action.timeControl,
@@ -59,23 +65,23 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
     }
     case 'APPLY_MOVE': {
       if (state.status !== 'in_progress') return state
+      const chess = rebuildChess(state.history)
       try {
-        state.chess.move({ from: action.from, to: action.to, promotion: action.promotion ?? 'q' })
+        chess.move({ from: action.from, to: action.to, promotion: action.promotion ?? 'q' })
       } catch {
         return state
       }
-      return snapshot(state.chess, state)
+      return snapshot(chess, state)
     }
     case 'UNDO': {
-      let verboseHistory = state.chess.history({ verbose: true })
-      while (verboseHistory.length > 0 && verboseHistory[verboseHistory.length - 1].color !== state.playerColor) {
-        state.chess.undo()
-        verboseHistory = state.chess.history({ verbose: true })
+      let trimmed = state.history
+      while (trimmed.length > 0 && trimmed[trimmed.length - 1].color !== state.playerColor) {
+        trimmed = trimmed.slice(0, -1)
       }
-      if (verboseHistory.length > 0) {
-        state.chess.undo()
+      if (trimmed.length > 0) {
+        trimmed = trimmed.slice(0, -1)
       }
-      return snapshot(state.chess, state)
+      return snapshot(rebuildChess(trimmed), state)
     }
     case 'RESIGN': {
       const winner: GameState['winner'] = state.playerColor === 'w' ? 'b' : 'w'
