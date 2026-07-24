@@ -7,6 +7,7 @@ const TICK_INTERVAL_MS = 250
 
 export function useClock(
   timeControl: TimeControl,
+  gameId: number,
   turn: PieceColor,
   isRunning: boolean,
   onTimeout: (color: PieceColor) => void,
@@ -25,9 +26,12 @@ export function useClock(
     )
     lastTurnRef.current = turn
     lastTickRef.current = Date.now()
-    // Intentionally re-runs only when the time control itself changes (i.e. a new game starts).
+    // Intentionally re-runs only when a new game starts (gameId changes), not when the
+    // TimeControl object reference happens to change — NewGameModal reuses stable
+    // module-level TimeControl objects, so relying on reference identity would fail to
+    // reset the clock when the same time control is selected for two games in a row.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [timeControl])
+  }, [gameId])
 
   useEffect(() => {
     if (clock && lastTurnRef.current !== turn) {

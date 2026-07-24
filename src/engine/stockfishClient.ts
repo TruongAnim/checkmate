@@ -12,6 +12,8 @@ export interface StockfishClient {
   setDifficulty(difficulty: Difficulty): Promise<void>
   getBestMove(fen: string): Promise<EngineMove>
   evaluate(fen: string): Promise<EngineEvaluation>
+  getHint(fen: string): Promise<EngineMove>
+  onError(handler: (error: Error) => void): void
   terminate(): void
 }
 
@@ -39,6 +41,12 @@ export function createStockfishClient(): StockfishClient {
   let currentDifficulty: Difficulty = 'medium'
   let readyPromise: Promise<void> | null = null
   let queue: Promise<unknown> = Promise.resolve()
+  const errorHandlers: Array<(error: Error) => void> = []
+
+  worker.onerror = (event) => {
+    const error = new Error(event.message || 'Stockfish worker failed to load')
+    for (const handler of errorHandlers) handler(error)
+  }
 
   function send(command: string) {
     worker.postMessage(command)
@@ -58,7 +66,15 @@ export function createStockfishClient(): StockfishClient {
 
   function ensureReady(): Promise<void> {
     if (!readyPromise) {
-      readyPromise = waitFor((line) => line === 'uciok').then(() => undefined)
+      readyPromise = Promise.race([
+        waitFor((line) => line === 'uciok').then(() => undefined),
+        new Promise<void>((_, reject) => {
+          setTimeout(() => reject(new Error('Stockfish did not respond in time')), 10000)
+        }),
+      ]).catch((error: Error) => {
+        for (const handler of errorHandlers) handler(error)
+        throw error
+      })
       send('uci')
     }
     return readyPromise
@@ -111,8 +127,42 @@ export function createStockfishClient(): StockfishClient {
         return lastEvaluation ?? { type: 'cp', value: 0 }
       })
     },
+    getHint(fen) {
+      return enqueue(async () => {
+        await ensureReady()
+        const savedDifficulty = currentDifficulty
+        for (const option of getEngineSettings('hard').options) {
+          send(`setoption name ${option.name} value ${option.value}`)
+        }
+        send(`position fen ${fen}`)
+        const resultPromise = waitFor((line) => line.startsWith('bestmove'))
+        send('go movetime 500')
+        const line = await resultPromise
+        for (const option of getEngineSettings(savedDifficulty).options) {
+          send(`setoption name ${option.name} value ${option.value}`)
+        }
+        const move = parseBestMove(line)
+        if (!move) throw new Error('Stockfish returned no legal move')
+        return move
+      })
+    },
+    onError(handler) {
+      errorHandlers.push(handler)
+    },
     terminate() {
       worker.terminate()
     },
+  }
+}
+
+export function createUnavailableClient(): StockfishClient {
+  const unavailable = () => Promise.reject(new Error('Stockfish engine is unavailable'))
+  return {
+    setDifficulty: () => Promise.resolve(),
+    getBestMove: unavailable,
+    evaluate: unavailable,
+    getHint: unavailable,
+    onError: () => {},
+    terminate: () => {},
   }
 }

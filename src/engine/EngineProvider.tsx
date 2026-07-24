@@ -1,13 +1,22 @@
 import { createContext, useEffect, useState, type ReactNode } from 'react'
-import { createStockfishClient, type StockfishClient } from './stockfishClient'
+import { createStockfishClient, createUnavailableClient, type StockfishClient } from './stockfishClient'
 
 export const EngineContext = createContext<StockfishClient | null>(null)
 
 export function EngineProvider({ children }: { children: ReactNode }) {
   const [client, setClient] = useState<StockfishClient | null>(null)
+  const [isUnavailable, setIsUnavailable] = useState(false)
 
   useEffect(() => {
-    const newClient = createStockfishClient()
+    let newClient: StockfishClient
+    try {
+      newClient = createStockfishClient()
+    } catch {
+      setIsUnavailable(true)
+      setClient(createUnavailableClient())
+      return
+    }
+    newClient.onError(() => setIsUnavailable(true))
     setClient(newClient)
     return () => {
       newClient.terminate()
@@ -16,5 +25,14 @@ export function EngineProvider({ children }: { children: ReactNode }) {
 
   if (!client) return null
 
-  return <EngineContext.Provider value={client}>{children}</EngineContext.Provider>
+  return (
+    <EngineContext.Provider value={client}>
+      {isUnavailable && (
+        <div role="alert" className="bg-red-900 px-4 py-2 text-center text-sm text-white">
+          Chess engine failed to load — you can still view the board, but the AI opponent is unavailable.
+        </div>
+      )}
+      {children}
+    </EngineContext.Provider>
+  )
 }

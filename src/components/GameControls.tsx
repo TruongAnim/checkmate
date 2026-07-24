@@ -18,8 +18,10 @@ export function GameControls({ onHint }: GameControlsProps) {
     if (!canAct || !isPlayersTurn || isThinkingHint) return
     setIsThinkingHint(true)
     try {
-      const move = await client.getBestMove(state.fen)
+      const move = await client.getHint(state.fen)
       onHint({ from: move.from, to: move.to })
+    } catch {
+      // Engine unavailable — silently no-op.
     } finally {
       setIsThinkingHint(false)
     }

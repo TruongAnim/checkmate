@@ -31,7 +31,7 @@ function GameScreen() {
     [dispatch],
   )
 
-  const clock = useClock(state.timeControl, state.turn, state.status === 'in_progress', handleTimeout)
+  const clock = useClock(state.timeControl, state.gameId, state.turn, state.status === 'in_progress', handleTimeout)
 
   const handleHint = useCallback((move: { from: string; to: string }) => {
     setHintSquares(move)

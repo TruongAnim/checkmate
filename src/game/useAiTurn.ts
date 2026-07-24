@@ -23,6 +23,8 @@ export function useAiTurn(state: GameState, dispatch: Dispatch<GameAction>) {
       if (!cancelled) {
         dispatch({ type: 'APPLY_MOVE', from: move.from, to: move.to, promotion: move.promotion })
       }
+    }).catch(() => {
+      // Engine unavailable or request failed — leave the position as-is.
     })
     return () => {
       cancelled = true

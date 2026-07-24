@@ -45,6 +45,7 @@ export function createInitialState(): GameState {
     history: [],
     status: 'not_started',
     winner: null,
+    gameId: 0,
     playerColor: 'w',
     difficulty: 'medium',
     timeControl: { initialSeconds: 600, incrementSeconds: 0 },
@@ -58,6 +59,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
     case 'NEW_GAME': {
       return snapshot(new Chess(), {
         ...state,
+        gameId: state.gameId + 1,
         playerColor: action.playerColor,
         difficulty: action.difficulty,
         timeControl: action.timeControl,

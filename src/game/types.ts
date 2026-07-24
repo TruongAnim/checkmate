@@ -19,6 +19,7 @@ export interface GameState {
   history: Move[]
   status: GameStatus
   winner: PieceColor | null
+  gameId: number
   playerColor: PieceColor
   difficulty: Difficulty
   timeControl: TimeControl

@@ -11,6 +11,8 @@ export function useEvaluation(fen: string, enabled: boolean): EngineEvaluation |
     let cancelled = false
     client.evaluate(fen).then((result) => {
       if (!cancelled) setEvaluation(result)
+    }).catch(() => {
+      // Leave evaluation as null (neutral bar) if the engine is unavailable.
     })
     return () => {
       cancelled = true
