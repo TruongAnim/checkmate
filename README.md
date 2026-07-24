@@ -1,32 +1,40 @@
-# React + TypeScript + Vite
+# Chess vs AI
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+A fully playable, responsive chess app. Play against Stockfish with adjustable difficulty (Easy/Medium/Hard), as White or Black, with move history, undo, a configurable game clock, sound effects, an evaluation bar, hints, and legal-move/material-advantage highlighting. 100% client-side — no backend.
 
-Currently, two official plugins are available:
+## Tech stack
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- Vite + React 19 + TypeScript
+- Tailwind CSS v4
+- [chess.js](https://github.com/jhlywa/chess.js) for rules/state
+- [react-chessboard](https://github.com/Clariity/react-chessboard) for the board UI
+- [Stockfish 18 (lite, single-threaded WASM)](https://github.com/nmrugg/stockfish.js), run in a Web Worker over UCI
+- Vitest for unit tests of core game logic
 
-## React Compiler
+## Run locally
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `oxlint-tsgolint` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```bash
+npm install
+npm run dev
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+## Test
+
+```bash
+npm test
+```
+
+## Build
+
+```bash
+npm run build
+npm run preview   # preview the production build locally
+```
+
+## Deploy to GitHub Pages
+
+Deployment is automatic: pushing to `main` triggers `.github/workflows/deploy.yml`, which builds the app and publishes `dist/` to GitHub Pages.
+
+One-time setup: in the repository's **Settings → Pages**, set **Source** to **GitHub Actions**. After that, every push to `main` redeploys automatically — no manual deploy command needed.
+
+The site is served at `https://<username>.github.io/chess-web/`. If you rename the repository, update `base` in `vite.config.ts` to match.
