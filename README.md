@@ -56,9 +56,13 @@ evaluations are only requested while the engine is idle so they never delay the 
 
 ## Deploy to GitHub Pages
 
-Deployment is automatic: pushing to `main` triggers `.github/workflows/deploy.yml`, which builds the app and publishes `dist/` to GitHub Pages.
+Deployment is automatic: pushing to `main` triggers `.github/workflows/deploy.yml`, which runs the
+tests and lint, builds the app, and publishes `dist/` to GitHub Pages.
 
-One-time setup: in the repository's **Settings → Pages**, set **Source** to **GitHub Actions**. After that, every push to `main` redeploys automatically — no manual deploy command needed.
+The workflow calls `actions/configure-pages` with `enablement: true`, so the first push turns Pages
+on by itself. If your account blocks that, enable it by hand instead: **Settings → Pages → Source →
+GitHub Actions**.
 
-The site is served at `https://<username>.github.io/chess-web/`. The repository is still named
-`chess-web`; if you rename it to `checkmate`, update `base` in `vite.config.ts` to match.
+The site is served at `https://<username>.github.io/checkmate/`. The path comes from the repository
+name — if you rename the repository, update `base` in `vite.config.ts` to match, or every asset will
+404 and the page will render blank.
