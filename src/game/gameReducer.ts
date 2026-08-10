@@ -1,5 +1,6 @@
 // src/game/gameReducer.ts
 import { Chess } from 'chess.js'
+import type { SavedGame } from '../storage/savedGame'
 import type { GameAction, GameState } from './types'
 
 function deriveStatusAndWinner(chess: Chess): Pick<GameState, 'status' | 'winner'> {
@@ -37,7 +38,7 @@ function rebuildChess(history: GameState['history']): Chess {
   return chess
 }
 
-export function createInitialState(): GameState {
+function emptyState(): GameState {
   const chess = new Chess()
   return {
     chess,
@@ -51,6 +52,36 @@ export function createInitialState(): GameState {
     timeControl: { initialSeconds: 600, incrementSeconds: 0 },
     turn: 'w',
     isCheck: false,
+  }
+}
+
+/** Statuses that end a game without being derivable from the position alone. */
+const EXTERNAL_END_STATUSES = new Set<GameState['status']>(['resigned', 'timeout'])
+
+export function createInitialState(saved?: SavedGame | null): GameState {
+  const base = emptyState()
+  if (!saved) return base
+
+  try {
+    const chess = new Chess()
+    for (const move of saved.moves) {
+      chess.move({ from: move.from, to: move.to, promotion: move.promotion })
+    }
+    const restored = snapshot(chess, {
+      ...base,
+      gameId: saved.gameId,
+      playerColor: saved.playerColor,
+      difficulty: saved.difficulty,
+      timeControl: saved.timeControl,
+    })
+    // Resignations and flag falls leave no trace in the position, so they come from the save.
+    if (EXTERNAL_END_STATUSES.has(saved.status)) {
+      return { ...restored, status: saved.status, winner: saved.winner }
+    }
+    return restored
+  } catch {
+    // A save that no longer replays (corrupt, or from an incompatible rules version) is dropped.
+    return base
   }
 }
 
@@ -83,6 +114,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
       if (trimmed.length > 0) {
         trimmed = trimmed.slice(0, -1)
       }
+      // Undo doubles as a take-back after a loss, so a finished game reopens here.
       return snapshot(rebuildChess(trimmed), state)
     }
     case 'RESIGN': {
@@ -90,6 +122,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
       return { ...state, status: 'resigned', winner }
     }
     case 'TIMEOUT': {
+      if (state.status !== 'in_progress') return state
       const winner: GameState['winner'] = action.color === 'w' ? 'b' : 'w'
       return { ...state, status: 'timeout', winner }
     }

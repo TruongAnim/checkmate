@@ -1,5 +1,5 @@
 // src/hooks/clockEngine.ts
-import type { PieceColor } from '../game/types'
+import type { PieceColor, TimeControl } from '../game/types'
 
 export interface ClockState {
   whiteMs: number
@@ -34,4 +34,24 @@ export function getTimedOutColor(state: ClockState): PieceColor | null {
   if (state.whiteMs <= 0) return 'w'
   if (state.blackMs <= 0) return 'b'
   return null
+}
+
+/** The side that made the move ending at `plyCount` half-moves (games always start with white). */
+export function moverAtPly(plyCount: number): PieceColor {
+  return plyCount % 2 === 1 ? 'w' : 'b'
+}
+
+/**
+ * The clock a game starts (or resumes) with: `null` when untimed, otherwise a full clock whose
+ * remaining time comes from `restoredClock` if the game is being resumed from storage.
+ */
+export function createGameClock(
+  timeControl: TimeControl,
+  plyCount: number,
+  restoredClock?: { whiteMs: number; blackMs: number } | null,
+): ClockState | null {
+  if (timeControl.initialSeconds === null) return null
+  const fresh = createClockState(timeControl.initialSeconds, timeControl.incrementSeconds, moverAtPly(plyCount + 1))
+  if (!restoredClock) return fresh
+  return { ...fresh, whiteMs: restoredClock.whiteMs, blackMs: restoredClock.blackMs }
 }

@@ -1,4 +1,6 @@
 // src/components/Clock.tsx
+const LOW_TIME_MS = 30_000
+
 interface ClockProps {
   label: string
   remainingMs: number | null
@@ -13,10 +15,19 @@ function formatTime(ms: number): string {
 }
 
 export function Clock({ label, remainingMs, isActive }: ClockProps) {
+  const isLow = remainingMs !== null && remainingMs <= LOW_TIME_MS
+  const tone = isActive
+    ? isLow
+      ? 'bg-red-600 text-white'
+      : 'bg-blue-600 text-white'
+    : 'bg-neutral-800/80 text-neutral-400'
+
   return (
-    <div className={`rounded px-3 py-2 font-mono text-lg ${isActive ? 'bg-blue-600 text-white' : 'bg-neutral-800 text-neutral-300'}`}>
-      <div className="text-xs uppercase tracking-wide opacity-70">{label}</div>
-      {remainingMs === null ? '∞' : formatTime(remainingMs)}
+    <div className={`flex items-baseline justify-between rounded-lg px-3 py-2 transition-colors ${tone}`}>
+      <span className="text-xs uppercase tracking-wide opacity-70">{label}</span>
+      <span className="font-mono text-2xl font-semibold tabular-nums">
+        {remainingMs === null ? '∞' : formatTime(remainingMs)}
+      </span>
     </div>
   )
 }

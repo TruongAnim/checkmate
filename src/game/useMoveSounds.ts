@@ -3,11 +3,11 @@ import { useEffect, useRef } from 'react'
 import { playCaptureSound, playCheckSound, playGameEndSound, playMoveSound } from '../sound/sfx'
 import type { GameState } from './types'
 
-export function useMoveSounds(state: GameState) {
+export function useMoveSounds(state: GameState, enabled: boolean) {
   const previousHistoryLength = useRef(state.history.length)
 
   useEffect(() => {
-    if (state.history.length > previousHistoryLength.current) {
+    if (state.history.length > previousHistoryLength.current && enabled) {
       if (state.status === 'checkmate' || state.status === 'stalemate' || state.status === 'draw') {
         playGameEndSound()
       } else if (state.isCheck) {
@@ -22,5 +22,5 @@ export function useMoveSounds(state: GameState) {
       }
     }
     previousHistoryLength.current = state.history.length
-  }, [state.history, state.status, state.isCheck])
+  }, [state.history, state.status, state.isCheck, enabled])
 }
