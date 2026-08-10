@@ -85,4 +85,47 @@ describe('gameReducer', () => {
     expect(next.status).toBe('timeout')
     expect(next.winner).toBe('b')
   })
+
+  it('ignores a timeout that arrives after the game already ended', () => {
+    const finished = gameReducer(startNewGame({ playerColor: 'w' }), { type: 'RESIGN' })
+    const next = gameReducer(finished, { type: 'TIMEOUT', color: 'b' })
+    expect(next).toBe(finished)
+  })
+
+  it('promotes to the requested piece rather than always a queen', () => {
+    let state = startNewGame()
+    const moves = [
+      { from: 'a2', to: 'a4' },
+      { from: 'b7', to: 'b5' },
+      { from: 'a4', to: 'b5' },
+      { from: 'a7', to: 'a6' },
+      { from: 'b5', to: 'a6' },
+      { from: 'c8', to: 'b7' },
+      { from: 'a6', to: 'b7' },
+      { from: 'g8', to: 'f6' },
+    ]
+    for (const move of moves) {
+      state = gameReducer(state, { type: 'APPLY_MOVE', ...move })
+    }
+    const promoted = gameReducer(state, { type: 'APPLY_MOVE', from: 'b7', to: 'a8', promotion: 'n' })
+    expect(promoted.history[promoted.history.length - 1].san).toBe('bxa8=N')
+  })
+
+  it('reopens a finished game when the losing move is taken back', () => {
+    let state = startNewGame()
+    for (const move of [
+      { from: 'f2', to: 'f3' },
+      { from: 'e7', to: 'e5' },
+      { from: 'g2', to: 'g4' },
+      { from: 'd8', to: 'h4' },
+    ]) {
+      state = gameReducer(state, { type: 'APPLY_MOVE', ...move })
+    }
+    expect(state.status).toBe('checkmate')
+
+    const takenBack = gameReducer(state, { type: 'UNDO' })
+    expect(takenBack.status).toBe('in_progress')
+    expect(takenBack.winner).toBeNull()
+    expect(takenBack.history).toHaveLength(2)
+  })
 })
