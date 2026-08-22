@@ -59,10 +59,17 @@ evaluations are only requested while the engine is idle so they never delay the 
 Deployment is automatic: pushing to `main` triggers `.github/workflows/deploy.yml`, which runs the
 tests and lint, builds the app, and publishes `dist/` to GitHub Pages.
 
-The workflow calls `actions/configure-pages` with `enablement: true`, so the first push turns Pages
-on by itself. If your account blocks that, enable it by hand instead: **Settings → Pages → Source →
-GitHub Actions**.
+One-time setup, both of which the workflow token cannot do for you:
 
-The site is served at `https://<username>.github.io/checkmate/`. The path comes from the repository
-name — if you rename the repository, update `base` in `vite.config.ts` to match, or every asset will
-404 and the page will render blank.
+1. **Settings → Pages → Source → GitHub Actions**.
+2. **Settings → Environments → `github-pages` → Deployment branches** must allow `main`. GitHub
+   seeds that rule with the repository's default branch, so it rejects `main` if the default is
+   something else.
+
+The site is served at the custom domain in `public/CNAME` (`checkmate.earth.io.vn`), so `base` in
+`vite.config.ts` is `/` — assets resolve from the domain root. The `<username>.github.io/<repo>/`
+URL now redirects to that domain.
+
+If you ever remove the custom domain, set `base` back to `/<repo-name>/` (and delete
+`public/CNAME`), or every asset will 404 and the page will render blank. The `CNAME` file lives in
+`public/` so it is copied into the deployed artifact and the domain survives redeploys.

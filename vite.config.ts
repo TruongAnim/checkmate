@@ -3,9 +3,10 @@ import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 
 export default defineConfig({
-  // Must match the GitHub repository name: the site is served from
-  // https://<user>.github.io/<repo>/, and every asset URL is built from this.
-  base: '/checkmate/',
+  // The site is served from the root of the custom domain in public/CNAME, so assets
+  // resolve from '/'. A repo-name base ('/checkmate/') only applies to the
+  // <user>.github.io/<repo>/ URL, which now 301s to the custom domain.
+  base: '/',
   plugins: [react(), tailwindcss()],
   test: {
     environment: 'node',
